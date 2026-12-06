@@ -45,11 +45,44 @@ Description:
 
         // 1) Grab #chat, #message-template, and #loading-status.
         //    Store chat.dataset.nextOffset as a Number in nextOffset. Create isLoading (false) and hasMore (true).
+        const chat = document.getElementById("chat");
+        const template = document.getElementById("message-template");
+        const loadingStatus = document.getElementById("loading-status");
+
+        let nextOffset = Number(chat.dataset.nextOffset);
+        let isLoading = false;
+        let hasMore = true;
 
         // 2) Scroll #chat to the bottom so the newest message is showing when the page opens.
+        chat.scrollTop = chat.scrollHeight;
 
         // 3) Write a function named prependMessage(message) that copies the template,
         //    fills it in, and adds it to the TOP of #chat.
+        function addMessage(message) {
+            // Asked AI
+            const newNode = template.content.cloneNode(true);
+            const article = newNode.querySelector(".message");
+
+            const avatar = article.querySelector(".avatar");
+            avatar.src = message.avatarUrl || '/img/default-avatar.svg';
+            avatar.alt = `${message.username}'s avatar`;
+
+            article.querySelector(".username").textContent = message.sender;
+
+            const sentAt = article.querySelector(".sent-at");
+            sentAt.textContent = new Date(message.sent_at).toLocaleString();
+
+            article.querySelector(".content").textContent = message.body;
+
+            const oldScrollHeight = chat.scrollHeight;
+            const oldScrollTop = chat.scrollTop;
+
+            chat.prepend(newNode);
+
+            const addedHeight = chat.scrollHeight - oldScrollHeight;
+            chat.scrollTop = oldScrollTop + addedHeight;
+        }
+
 
         // 4) Write an async function named loadOlderMessages() that:
         //    - stops right away if isLoading is true or hasMore is false
@@ -57,8 +90,37 @@ Description:
         //    - prepends each message WITHOUT making the chat jump (see the README)
         //    - updates nextOffset and hasMore
         //    - shows "You've reached the beginning of the chat." when hasMore is false
+        async function loadMoreMessages() {
+            if (isLoading) return;
+            if (!hasMore) {
+                loadingStatus.innerText = "You've reached the beginning of the chat.";
+                return;
+            }
+
+            isLoading = true;
+            loadingStatus.innerText = "Loading more messages...";
+
+            const response = await fetch(`/api/messages?offset=${nextOffset}&limit=10&order=newest`);
+            const data = await response.json();
+            for (let msg of data.messages) {
+                addMessage(msg);
+            }
+
+            hasMore = data.hasMore;
+            nextOffset = data.nextOffset;
+
+            isLoading = false;
+            loadingStatus.innerText = hasMore ? "" : "You've reached the beginning of the chat.";
+        }
 
         // 5) Listen for "scroll" on #chat. When the user is within 100px of the TOP, call loadOlderMessages().
+        chat.addEventListener("scroll", () => {
+            const distanceFromTop = chat.scrollTop;
+
+            if (distanceFromTop <= 100) {
+                loadMoreMessages();
+            }
+        });
 
     </script>
 </body>

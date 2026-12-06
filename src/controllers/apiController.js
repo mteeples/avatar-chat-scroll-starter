@@ -27,6 +27,7 @@ async function getMessages(req, res) {
   try {
     const offset = Number(req.query.offset || 0);
     const limit = Number(req.query.limit || 10);
+    const order = req.query.order;
 
     if (
       !(
@@ -42,9 +43,17 @@ async function getMessages(req, res) {
       return;
     }
 
+    if (order !== "oldest" && order !== "newest") {
+      res.status(400).json({
+        error: "order must be oldest or newest",
+      });
+      return;
+    }
+
     const messages = await messageModel.getMessages(
       offset,
       limit > 50 ? 50 : limit,
+      order,
     );
     const totalCount = await messageModel.countMessages();
     const nextOffset = offset + messages.length;

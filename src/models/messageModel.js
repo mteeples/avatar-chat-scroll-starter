@@ -11,14 +11,15 @@ class Message {
 
   // EXTRA CREDIT: Add a third parameter, order, that defaults to "oldest".
   //    When order is "newest", sort newest first (sent_at and id both descending) instead.
-  static async getMessages(offset, limit) {
+  static async getMessages(offset, limit, order = "oldest") {
+    const sortOrder = order === "oldest" ? "ASC" : "DESC";
     const messageRepository = AppDataSource.getRepository("Message");
     const messages = await messageRepository.find({
       take: limit,
       skip: offset,
       order: {
-        sent_at: "DESC",
-        id: "ASC",
+        sent_at: sortOrder,
+        id: sortOrder,
       },
     });
     return messages;
