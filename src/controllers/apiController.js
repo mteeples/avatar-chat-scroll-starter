@@ -23,6 +23,42 @@ const messageModel = require("../models/messageModel");
 //       Pass it to messageModel.getMessages(offset, limit, order).
 
 //    f) If anything throws an error, respond with status 500 and { "error": "Could not load messages" }
+async function getMessages(req, res) {
+  try {
+    const offset = Number(req.query.offset || 0);
+    const limit = Number(req.query.limit || 10);
+
+    if (
+      !(
+        Number.isInteger(offset) &&
+        offset >= 0 &&
+        Number.isInteger(limit) &&
+        limit >= 0
+      )
+    ) {
+      res.status(400).json({
+        error: "offset and limit must be whole numbers 0 or greater",
+      });
+      return;
+    }
+
+    const messages = await messageModel.getMessages(
+      offset,
+      limit > 50 ? 50 : limit,
+    );
+    const totalCount = await messageModel.countMessages();
+    const nextOffset = offset + messages.length;
+    const hasMore = nextOffset < totalCount;
+
+    res.status(200).json({
+      messages,
+      nextOffset,
+      hasMore,
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Could not load messages" });
+  }
+}
 
 // 2) Export getMessages.
-module.exports = {};
+module.exports = { getMessages };
